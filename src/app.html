@@ -767,7 +767,7 @@ const ME = __SLATE_ME__   // who is signed in: { mode, email, role }
 const SCRIPTS = ((files, extra) => { const m = new Map(files.map((s) => [s.stem, s])); for (const s of extra) m.set(s.stem, s); return [...m.values()] })(__SCRIPTS__, /*__SLATE_EXTRA__*/[])
 const CFG = __CFG__
 const P = CFG.prefix
-const STAGES = CFG.stages ? CFG.stages.map(([k, l]) => [k, l]) : [["idea","构思"],["writing","写稿中"],["ready","可以拍"],["reviewed","已审·待拍"],["filmed","已拍"],["edited","已剪"],["posted","已发"],["binned","丢掉"]]
+const STAGES = CFG.stages ? CFG.stages.map(([k, l]) => [k, l]) : [["idea","构思"],["writing","写稿中"],["ready","新稿·待审"],["reviewed","已审·待拍"],["filmed","已拍"],["edited","已剪"],["posted","已发"],["binned","丢掉"]]
 const STAGE = Object.fromEntries(STAGES)
 const PIPE = STAGES.slice(0, 7)                      // the production steps; 丢掉 is outside the progress bar
 const nextStage = (v) => { const i = PIPE.findIndex(([k]) => k === v); return i >= 0 && i < PIPE.length - 1 ? PIPE[i + 1][0] : null }
