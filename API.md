@@ -17,7 +17,7 @@ Let Claude Code / Codex read and write your board's cards.
 | `DELETE /scripts/<name>` | delete an API card / drop an online copy (file cards: PATCH `status: "binned"`) |
 | `GET /notes` | open notes on that board |
 
-Stages: `idea` `writing` `ready` `reviewed` `filmed` `edited` `posted` `binned`.
+Stages: `ready` (新稿·待审) `reviewed` (已审·待拍) `filmed` (已拍) `edited` (已剪) `posted` (已发) `binned` (丢掉). The old `idea` / `writing` still work and land in `ready`.
 
 ```bash
 TOK=$(python3 -c "import json;print(json.load(open('.storyboard-secrets.json'))['ADMIN_TOKEN'])")

@@ -321,6 +321,7 @@ select.field{height:34px;padding:0 30px 0 10px;font-size:12.5px;font-weight:600;
 .dd-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .dd-btn.pill{width:auto;height:24px;margin-top:8px;padding:0 7px 0 8px;gap:5px;border-radius:7px;font-size:11px;color:var(--ink-soft)}
 .dd-btn.pill .dot{width:6px;height:6px}
+.offline{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:140;max-width:min(560px,calc(100vw - 32px));padding:10px 14px;border-radius:12px;background:#B02D5F;color:#fff;font-size:12.5px;font-weight:600;box-shadow:0 12px 30px -12px rgba(0,0,0,.4)}
 .dd-btn .sic,.opt .sic{color:var(--c,var(--muted))}
 .opt.go span,.opt.go b{display:inline-flex;align-items:center;gap:6px}
 .opt.go .ic,.opt.go .sic{color:#fff}
@@ -332,11 +333,16 @@ select.field{height:34px;padding:0 30px 0 10px;font-size:12.5px;font-weight:600;
 .menu h5{margin:3px 9px 6px;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .opt{display:grid;grid-template-columns:16px auto 1fr 16px;column-gap:10px;align-items:center;width:100%;min-height:36px;padding:7px 10px;border-radius:9px;text-align:left}
 .opt b{font-size:12.5px;font-weight:600}
-.opt small{grid-column:2;color:var(--muted);font-size:11px;line-height:1.35}
-.opt .ck{grid-row:1;grid-column:3;color:var(--blue);opacity:0}
+.opt small{grid-column:3;justify-self:end;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px}
+.opt .ck{grid-row:1;grid-column:4;color:var(--blue);opacity:0}
 .opt.sel{background:var(--blue-wash)}.opt.sel b{color:var(--blue-deep)}.opt.sel .ck{opacity:1}
 .opt.bin{position:relative;margin-top:7px}.opt.bin::before{content:"";position:absolute;left:9px;right:9px;top:-4px;border-top:1px solid var(--line)}
 .opt.active,.opt:hover{background:var(--wash)}.opt.sel.active,.opt.sel:hover{background:var(--blue-wash)}
+.opt.go{display:flex;justify-content:space-between;align-items:center;min-height:40px;margin-bottom:6px;background:var(--blue);color:#fff}.opt.go span{font-size:11px;font-weight:600;opacity:.85}.opt.go b{font-size:13.5px}
+.opt.go.active,.opt.go:hover{background:var(--blue-deep)}
+.stx{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}.stx .dd-btn.pill{margin-top:0}
+.nx{height:24px;padding:0 8px;border:1px dashed var(--line);border-radius:7px;background:transparent;color:var(--muted);font-size:11px;font-weight:600;white-space:nowrap;transition:background .14s,color .14s,border-color .14s}
+.nx:hover{border-style:solid;border-color:var(--c);background:var(--w);color:var(--t)}
 .scrim{position:fixed;inset:0;z-index:110;background:rgba(10,12,31,.52);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:fade .15s}
 @keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes popup{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
@@ -445,7 +451,7 @@ select.field{height:34px;padding:0 30px 0 10px;font-size:12.5px;font-weight:600;
 .md .sg-b p em{font-style:normal;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);margin-right:6px}
 .md .sg-b code{justify-self:start;font-size:10.5px}
 @media (max-width:760px){.md .sg{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.md .sg-b{padding:8px 9px 10px}.md .sg-b p{font-size:11.5px}}
-/* 多账号版图 */
+/* IP 版图 (playbook/verticals-gen.py) */
 .md .vt-flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch;gap:8px;margin:12px 0}
 .md .vt-st{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:14px;padding:12px 14px;background:var(--paper)}
 .md .vt-st span,.md .vt-todo span,.md .vt-lane-h>span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--c,var(--blue));color:#fff;font:700 12px var(--font-mono);margin-right:8px}
@@ -761,20 +767,19 @@ select.field{height:34px;padding:0 30px 0 10px;font-size:12.5px;font-weight:600;
 
 <script>
 const ME_NAME = (window.SLATE_ME || "Owner");   // your name in the notes history (studio.json "me")
-const ME = __SLATE_ME__   // who is signed in: { mode, email, role }
+const ME = __SLATE_ME__
 // Cards made through the workspace API (/api/ws/<ws>/scripts) are added by the worker at page time; one with the
 // same stem as a file card replaces it (an online edit).
 const SCRIPTS = ((files, extra) => { const m = new Map(files.map((s) => [s.stem, s])); for (const s of extra) m.set(s.stem, s); return [...m.values()] })(__SCRIPTS__, /*__SLATE_EXTRA__*/[])
 const CFG = __CFG__
 const P = CFG.prefix
-const STAGES = CFG.stages ? CFG.stages.map(([k, l]) => [k, l]) : [["idea","构思"],["writing","写稿中"],["ready","新稿·待审"],["reviewed","已审·待拍"],["filmed","已拍"],["edited","已剪"],["posted","已发"],["binned","丢掉"]]
+const STAGES = CFG.stages ? CFG.stages.map(([k, l]) => [k, l]) : [["ready","新稿·待审"],["reviewed","已审·待拍"],["filmed","已拍"],["edited","已剪"],["posted","已发"],["binned","丢掉"]]
 const STAGE = Object.fromEntries(STAGES)
-const PIPE = STAGES.slice(0, 7)                      // the production steps; 丢掉 is outside the progress bar
-const nextStage = (v) => { const i = PIPE.findIndex(([k]) => k === v); return i >= 0 && i < PIPE.length - 1 ? PIPE[i + 1][0] : null }
+const PIPE = STAGES.filter(([k]) => k !== "binned")   // the production steps; 丢掉 is outside the progress bar
 const OUT = new Set(CFG.out || ["posted", "binned"])            // not in progress any more
-const HINT = CFG.stages ? Object.fromEntries(CFG.stages.map(([k, , h]) => [k, h || ""])) : { idea: "还在想角度", writing: "稿子还在写", ready: "稿子好了，等你看", reviewed: "你看过了，排队要录", filmed: "录好了，等剪", edited: "剪好了，等发", posted: "已经发出去", binned: "不做了，丢进垃圾桶" }
+const HINT = CFG.stages ? Object.fromEntries(CFG.stages.map(([k, , h]) => [k, h || ""])) : { ready: "稿子写好了，等你看", reviewed: "你看过了，排队要录", filmed: "录好了，等剪", edited: "剪好了，等发", posted: "已经发出去", binned: "不做了，丢进垃圾桶" }
 const STAGE_IC = {   // PulsoIcon name per stage; unknown stages fall back to the dot
-  idea: "lightbulb", writing: "pen-line", ready: "file-text", reviewed: "clipboard-check", filmed: "video", edited: "scissors", posted: "send", binned: "trash",
+  ready: "file-text", reviewed: "clipboard-check", filmed: "video", edited: "scissors", posted: "send", binned: "trash",
   lead: "target", talking: "message-square", confirmed: "circle-check", making: "wrench", invoiced: "receipt", paid: "banknote",
 }
 const sIc = (k, sz = 14) => STAGE_IC[k] ? ic(STAGE_IC[k], sz, "sic") : `<i class="dot"></i>`
@@ -851,7 +856,7 @@ const sUrl = (s) => P + "/" + encodeURIComponent(s.name)
 const dateOf = (s) => (s.stem.match(/^\d{4}-\d{2}-\d{2}/) || [""])[0]
 let state = {}
 // State is keyed by the file stem; an entry under the clean name (if any) is read too.
-const st = (s) => ({ status: s.stage || (CFG.stages ? CFG.stages[0][0] : "ready"), date: "", notes: "", ...(state[s.name] || {}), ...(state[s.stem] || {}) })
+const st = (s) => { const x = { status: ({ idea: "ready", writing: "ready" })[s.stage] || s.stage || (CFG.stages ? CFG.stages[0][0] : "ready"), date: "", notes: "", ...(state[s.name] || {}), ...(state[s.stem] || {}) }; if (!STAGE[x.status]) x.status = STAGES[0][0]; return x }   // old 构思 / 写稿中 cards land in the first stage
 // The notes box holds open feedback. Resolving moves it into the log with what changed and empties the box,
 // so the card shows 已解决 until a new note is typed.
 const noteState = (x) => (x.notes || "").trim() ? "open" : x.resolved ? "resolved" : ""
@@ -859,22 +864,61 @@ const noteTag = (x) => ({ open: `<span class="tag nopen">待处理</span>`, reso
 const fmtT = (t) => new Date(t).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })
 let activity = []
 
+// The server is the only source of truth. A failed read keeps the last good copy (this tab, or this browser's cache)
+// and shows a banner, instead of dropping every card back to the first stage. (2026-11-26: "status not synced")
+const CACHE = "slate-state:" + P
+let offline = false, saving = 0
+function setOffline(on) {
+  offline = on
+  let b = document.getElementById("offlineBar")
+  if (on && !b) { b = document.createElement("div"); b.id = "offlineBar"; b.className = "offline"; b.textContent = "连不上看板资料：显示的是上一次存好的阶段，现在改的不会存。恢复后会自动更新。"; document.body.appendChild(b) }
+  if (!on && b) b.remove()
+}
+async function fetchState() {
+  const r = await fetch(`${P}/api/state`, { credentials: "same-origin", cache: "no-store" }).catch(() => null)
+  if (r && r.status === 401) { location.reload(); return null }
+  if (!r || !r.ok) return null
+  return r.json().catch(() => null)
+}
 async function load() {
-  try {
-    const [r, a] = await Promise.all([fetch(`${P}/api/state`, { credentials: "same-origin" }), fetch(`${P}/api/activity`, { credentials: "same-origin" }).catch(() => null)])
-    if (r.status === 401) { location.reload(); return }
-    state = await r.json()
-    activity = a && a.ok ? ((await a.json()).items || []) : []
-  } catch { state = {} }
+  const [fresh, a] = await Promise.all([fetchState(), fetch(`${P}/api/activity`, { credentials: "same-origin" }).catch(() => null)])
+  if (fresh) { state = fresh; try { localStorage.setItem(CACHE, JSON.stringify(fresh)) } catch {} setOffline(false) }
+  else { if (!Object.keys(state).length) { try { state = JSON.parse(localStorage.getItem(CACHE) || "{}") } catch { state = {} } } setOffline(true) }
+  activity = a && a.ok ? ((await a.json().catch(() => ({}))).items || []) : activity
   route()
   bell()
 }
+// Pick up changes made elsewhere (another tab, another computer, Claude through the API) without a reload.
+const busy = () => saving || openDD || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))
+async function refresh() {
+  if (document.hidden || busy()) return
+  const fresh = await fetchState()
+  if (!fresh) { setOffline(true); return }
+  const changed = JSON.stringify(fresh) !== JSON.stringify(state)
+  state = fresh; try { localStorage.setItem(CACHE, JSON.stringify(fresh)) } catch {}
+  if (offline) setOffline(false)
+  if (changed && !busy()) { const y = window.scrollY; route(); window.scrollTo(0, y) }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh() })
+window.addEventListener("focus", () => refresh())
 async function save(s, patch, quiet) {
+  const had = s.stem in state, prev = state[s.stem]
   state[s.stem] = { ...st(s), ...patch, updated: Date.now() }
+  saving++
   const r = await fetch(`${P}/api/state`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: s.stem, ...patch }) }).catch(() => null)
+  saving--
   if (r && r.status === 401) { toast("登录已过期，请重新输入通行码"); setTimeout(() => location.reload(), 1200); return }
-  if (r && r.ok) { const j = await r.json().catch(() => null); if (j && j.state) state[s.stem] = j.state }   // the server decides open / resolved
-  if (!quiet || !(r && r.ok)) toast(r && r.ok ? "已保存" : "保存失败，请再试一次")
+  if (r && r.ok) {
+    const j = await r.json().catch(() => null); if (j && j.state) state[s.stem] = j.state   // the server decides open / resolved
+    try { localStorage.setItem(CACHE, JSON.stringify(state)) } catch {}
+    if (offline) setOffline(false)
+  } else {
+    // Not saved: put the card back the way the server has it, so this tab never shows a stage nobody else sees.
+    if (had) state[s.stem] = prev; else delete state[s.stem]
+    if (!r || r.status >= 500) setOffline(true)
+    route()
+  }
+  if (!quiet || !(r && r.ok)) toast(r && r.ok ? "已保存" : "没有存到：已经改回原来的阶段，请稍后再试")
   counts()
 }
 
@@ -1004,7 +1048,8 @@ setInterval(async () => {
   if (document.hidden) return
   const a = await fetch(`${P}/api/activity`, { credentials: "same-origin" }).catch(() => null)
   if (a && a.ok) { activity = (await a.json()).items || []; bell() }
-}, 60000)
+  refresh()
+}, 30000)
 
 // ---------- routing (clean paths; legacy #hash links from the old app are rewritten) ----------
 function current() {
@@ -1050,6 +1095,7 @@ function statusDD(s, v, pill) {
   if (!pill) return nx ? `${dd}<button type="button" class="nx nx-full" data-next="${nx}" data-stem="${esc(s.stem)}" title="下一步：${STAGE[nx]}" style="${sv(nx)}">下一步 → ${sIc(nx, 14)}${STAGE[nx]}</button>` : dd
   return nx ? `<span class="stx">${dd}<button type="button" class="nx" data-next="${nx}" data-stem="${esc(s.stem)}" title="下一步：${STAGE[nx]}" style="${sv(nx)}">→ ${STAGE[nx]}</button></span>` : dd
 }
+const nextStage = (v) => { const i = PIPE.findIndex(([k]) => k === v); return i >= 0 && i < PIPE.length - 1 ? PIPE[i + 1][0] : null }
 const stageTag = (k) => `<span class="tag st" style="${sv(k)}"><i class="dot"></i>${STAGE[k]}</span>`
 function tags(s) {
   const x = st(s), late = x.date && x.date < today() && !OUT.has(x.status)
@@ -1510,7 +1556,7 @@ function bindBoard() {
   document.querySelectorAll(".card").forEach((c) => {
     c.ondragstart = (e) => { drag = c.dataset.stem; c.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", drag) }
     c.ondragend = () => c.classList.remove("dragging")
-    c.onclick = (e) => { if (!e.target.closest(".dd-btn, a")) go(sUrl(byStem[c.dataset.stem])) }
+    c.onclick = (e) => { if (!e.target.closest(".dd-btn, .nx, a")) go(sUrl(byStem[c.dataset.stem])) }
   })
   if (isPhone() || !canEdit) return
   document.querySelectorAll(".col").forEach((col) => {
@@ -1709,12 +1755,13 @@ function openMenu(btn, hover) {
     const r = btn.getBoundingClientRect(), mh = menu.offsetHeight, mw = menu.offsetWidth
     let top = r.bottom + 6
     if (top + mh > innerHeight - 8 && r.top - mh - 6 > 8) { top = r.top - mh - 6; menu.classList.add("up") }
+    if (top + mh > innerHeight - 8) top = Math.max(8, innerHeight - mh - 8)
     menu.style.top = top + "px"
     menu.style.left = Math.max(8, Math.min(r.left, innerWidth - mw - 8)) + "px"
   }
   btn.setAttribute("aria-expanded", "true")
   const opts = [...menu.querySelectorAll(".opt")]
-  let i = Math.max(0, opts.findIndex((o) => o.dataset.v === cur))
+  let i = Math.max(0, opts.findIndex((o) => o.dataset.v === cur && !o.classList.contains("go")))
   const setActive = (n) => { i = (n + opts.length) % opts.length; opts.forEach((o, j) => o.classList.toggle("active", j === i)); opts[i].focus({ preventScroll: true }); const o = opts[i]; if (o.offsetTop < menu.scrollTop) menu.scrollTop = o.offsetTop - 6; else if (o.offsetTop + o.offsetHeight > menu.scrollTop + menu.clientHeight) menu.scrollTop = o.offsetTop + o.offsetHeight - menu.clientHeight + 6 }
   const pick = async (v) => { closeMenu(true); if (v === cur) return; await save(byStem[btn.dataset.stem], { status: v }); route() }
   menu.onclick = (e) => { const o = e.target.closest(".opt"); if (o) pick(o.dataset.v) }
@@ -1810,6 +1857,8 @@ $("#menuBtn").onclick = openRail
 $("#railX").onclick = closeRail
 
 document.addEventListener("click", (e) => {
+  const nxb = e.target.closest(".nx[data-next]")
+  if (nxb) { e.preventDefault(); e.stopPropagation(); nxb.disabled = true; save(byStem[nxb.dataset.stem], { status: nxb.dataset.next }).then(route); return }
   const ddb = e.target.closest(".dd-btn")
   if (ddb) { e.preventDefault(); e.stopPropagation(); clearTimeout(ddHoverT); if (openDD?.btn === ddb && openDD.hover) { openDD.hover = false; return } openDD?.btn === ddb ? closeMenu() : openMenu(ddb); return }
   if (openDD && !e.target.closest(".menu")) closeMenu()

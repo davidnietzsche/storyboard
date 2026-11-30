@@ -23,6 +23,7 @@
 // Old links /<PASS>/<file-stem> keep working in both modes: passcode mode signs the visitor in and
 // redirects; otp mode only redirects (the old secret is no longer a credential) and the login page
 // returns them to that script. With a custom domain the workers.dev host forwards there.
+function mainTokens(env) { return [env.ADMIN_TOKEN].filter((x) => typeof x === 'string' && x); }   // the one full-access token
 // Workspace API (per-workspace token, read + write cards of that one workspace): /api/ws/<ws>[/scripts[/<name>]|/notes] — see wsApi.
 // Secrets (Worker secret bindings): PASS, COOKIE_SECRET, ADMIN_TOKEN (API token for every workspace), WS_TOKENS (JSON {ws: token}), RESEND_KEY (optional, email login).
 import { SITES, GATE, LOGIN, CFG } from './data.js';
@@ -37,6 +38,7 @@ const SECTIONS = { scripts: '全部脚本', calendar: '发布日历', reports: '
 const STAGES = ['idea', 'writing', 'ready', 'reviewed', 'filmed', 'edited', 'posted', 'binned',
   'lead', 'talking', 'confirmed', 'making', 'invoiced', 'paid'];   // the last six = 经纪人 deals board (studio.json verticals[].stages)
 const ROLES = ['owner', 'editor', 'viewer'];
+const normStage = (s) => (s === 'idea' || s === 'writing') ? 'ready' : s;   // 构思 / 写稿中 were folded into 新稿·待审 (2026-11-26)
 const COOKIE = 'studio_auth';
 const MAX_AGE = 60 * 60 * 24 * 365;
 const SESSION_AGE = 60 * 60 * 24 * 60;
@@ -115,7 +117,7 @@ async function wsTokenOk(req, env, url, ws) {
   const t = ((req.headers.get('authorization') || '').match(/^Bearer\s+(\S+)/i) || [])[1] || url.searchParams.get('token') || '';
   if (!t || t.length > 200) return false;
   const mine = wsTokens(env)[ws], h = await sign(env, 'ws.' + t);
-  if (env.ADMIN_TOKEN && h === (await sign(env, 'ws.' + env.ADMIN_TOKEN))) return 'main';
+  for (const k of mainTokens(env)) if (h === (await sign(env, 'ws.' + k))) return 'main';
   return !!mine && h === (await sign(env, 'ws.' + mine)) ? 'ws' : false;
 }
 const boardOf = (env, site) => env.BOARD.get(env.BOARD.idFromName(site === MAIN ? 'board' : 'board:' + site.ws));
@@ -222,7 +224,7 @@ async function wsApi(req, env, url, path) {
     const now = new Date().toISOString();
     const card = { stem: `${date}-${n}`, name: n, title, md, kind: 'script', series: '', ref: null, api: { by, created: now, updated: now } };
     await doCall(env, site, '/__cards/put', { card, event: { kind: 'created', by, log: `${by} 新增了这张稿` } });
-    const status = STAGES.includes(b.status) ? b.status : 'ready';
+    const status = STAGES.includes(b.status) ? normStage(b.status) : 'ready';
     await doCall(env, site, '/__state', { slug: card.stem, status });
     return json({ ok: true, created: { name: n, title, status, url: `${base}/${encodeURIComponent(n)}` } }, 201);
   }
@@ -252,7 +254,7 @@ async function wsApi(req, env, url, path) {
   if (M === 'PATCH') {
     const b = (await req.json().catch(() => null)) || {};
     const patch = { slug: stem, by };
-    if (STAGES.includes(b.status)) patch.status = b.status;
+    if (STAGES.includes(b.status)) patch.status = normStage(b.status);
     if (typeof b.date === 'string') patch.date = b.date;
     if (typeof b.notes === 'string') patch.notes = b.notes;
     if (typeof b.resolve === 'string') patch.resolve = b.resolve;
@@ -390,6 +392,11 @@ export default {
       if (OTP) return redirect(CFG.domain && url.hostname !== CFG.domain ? `https://${CFG.domain}${target}` : target, 302);
       if (CFG.domain && url.hostname !== CFG.domain) return redirect(await handoffUrl(env, target), 302);
       return redirect(target, 302, { 'set-cookie': await passCookie(env) });
+    }
+
+    // 1b. Renamed Slate → Storyboard: the old hostname forwards everything (API included) to the new one.
+    if (CFG.domain && (CFG.oldDomains || []).includes(url.hostname)) {
+      return redirect(`https://${CFG.domain}${url.pathname}${url.search}`, read ? 301 : 308);
     }
 
     // 2. With a custom domain, the workers.dev host only forwards.
@@ -581,7 +588,7 @@ export class Board {
       const all = await this.state(R);
       const cur = all[slug] || {};
       const now = Date.now(), events = [];
-      if (STAGES.includes(b.status)) cur.status = b.status;
+      if (STAGES.includes(b.status)) cur.status = normStage(b.status);
       if (typeof b.date === 'string' && /^(\d{4}-\d{2}-\d{2})?$/.test(b.date)) cur.date = b.date;
       // Checklists on a page (- [ ] items): { checks: { key: true|false } } merges; a tick stores when it was ticked.
       if (b.checks && typeof b.checks === 'object' && !Array.isArray(b.checks)) {
