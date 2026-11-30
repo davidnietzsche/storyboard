@@ -4,9 +4,9 @@
 //   node local.mjs --port 5000 --no-open
 //
 // The same board as the Cloudflare version (the real src/worker.js runs here); stages, dates and notes are kept in
-// .slate-local.json next to this file. Add or edit a card (.md in scripts/), then restart local.mjs (or say "刷新看板").
+// .storyboard-local.json next to this file (.slate-local.json in an install from before the rename). Add or edit a card (.md in scripts/), then restart local.mjs (or say "刷新看板").
 // It opens the board already signed in (the pass-code link); the code itself is in key.txt (made on first run). Your AI can write cards with the API in API.md: base URL http://localhost:4321,
-// token = ADMIN_TOKEN in .slate-secrets.json.
+// token = ADMIN_TOKEN in .storyboard-secrets.json (.slate-secrets.json in an older install).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,11 +18,12 @@ const args = process.argv.slice(2);
 const PORT = +(args[args.indexOf('--port') + 1] || 0) || 4321;
 execFileSync(process.execPath, [path.join(ROOT, 'deploy.mjs'), '--dry', 'build'], { stdio: ['ignore', 'ignore', 'inherit'] });
 const { default: worker, Board } = await import(pathToFileURL(path.join(ROOT, 'build', 'worker.js')).href + '?t=' + Date.now());
-const S = JSON.parse(fs.readFileSync(path.join(ROOT, '.slate-secrets.json'), 'utf8'));
+const old = (n) => fs.existsSync(path.join(ROOT, `.slate-${n}.json`)) && !fs.existsSync(path.join(ROOT, `.storyboard-${n}.json`));   // named Slate until 2026-11-27
+const S = JSON.parse(fs.readFileSync(path.join(ROOT, old('secrets') ? '.slate-secrets.json' : '.storyboard-secrets.json'), 'utf8'));
 const KEY = fs.readFileSync(path.join(ROOT, 'key.txt'), 'utf8').trim();
 
 // Durable Object storage → one JSON file
-const FILE = path.join(ROOT, '.slate-local.json');
+const FILE = path.join(ROOT, old('local') ? '.slate-local.json' : '.storyboard-local.json');
 const db = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {};
 let timer = null;
 const save = () => { clearTimeout(timer); timer = setTimeout(() => fs.writeFileSync(FILE, JSON.stringify(db)), 150); };

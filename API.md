@@ -3,7 +3,7 @@
 Let Claude Code / Codex read and write your board's cards.
 
 - Base: `https://<your-board-host>/api/ws/<workspace>`
-- Token: `ADMIN_TOKEN` in `.slate-secrets.json` (every workspace), or `WS_TOKENS.<workspace>` (that one workspace only — made for `verticals` with `"api": true`).
+- Token: `ADMIN_TOKEN` in `.storyboard-secrets.json` (every workspace), or `WS_TOKENS.<workspace>` (that one workspace only — made for `verticals` with `"api": true`).
 - Send it as `Authorization: Bearer <token>`. Never commit or paste the token anywhere public. Delete a token field and redeploy to cut that person off.
 
 | Endpoint | Does |
@@ -20,6 +20,6 @@ Let Claude Code / Codex read and write your board's cards.
 Stages: `idea` `writing` `ready` `reviewed` `filmed` `edited` `posted` `binned`.
 
 ```bash
-TOK=$(python3 -c "import json;print(json.load(open('.slate-secrets.json'))['ADMIN_TOKEN'])")
+TOK=$(python3 -c "import json;print(json.load(open('.storyboard-secrets.json'))['ADMIN_TOKEN'])")
 curl -s -H "Authorization: Bearer $TOK" https://<your-board-host>/api/ws/my-studio/scripts
 ```

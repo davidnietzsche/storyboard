@@ -1,7 +1,9 @@
 key.txt
+.storyboard-secrets.json
 .slate-secrets.json
 build/
 node_modules/
 .DS_Store
+.storyboard-local.json
 .slate-local.json
 *.log

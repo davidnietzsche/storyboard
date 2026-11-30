@@ -39,9 +39,9 @@ git clone https://github.com/davidnietzsche/storyboard.git ~/storyboard
 cd ~/storyboard && node local.mjs
 ```
 
-浏览器会打开看板（http://localhost:4321），**已经帮你登入，不用打通行码**。换一个浏览器才需要码：`open ~/storyboard/key.txt`（Windows：`notepad %USERPROFILE%\storyboard\key.txt`）。阶段、日期、备注存在 `~/storyboard/.slate-local.json`。
+浏览器会打开看板（http://localhost:4321），**已经帮你登入，不用打通行码**。换一个浏览器才需要码：`open ~/storyboard/key.txt`（Windows：`notepad %USERPROFILE%\storyboard\key.txt`）。阶段、日期、备注存在 `~/storyboard/.storyboard-local.json`。
 新增或改了卡（`scripts/*.md`），关掉再跑一次 `node local.mjs`。只要 Node 18+，什么都不用注册。
-It opens the board at http://localhost:4321 already signed in; the pass code (for another browser) is in `key.txt`; stages, dates and notes live in `.slate-local.json`.
+It opens the board at http://localhost:4321 already signed in; the pass code (for another browser) is in `key.txt`; stages, dates and notes live in `.storyboard-local.json`.
 
 或者把这段贴给 Claude Code / Or paste this to Claude Code:
 
@@ -54,7 +54,7 @@ It opens the board at http://localhost:4321 already signed in; the pass code (fo
 然后跟 Claude 说「看看板的备注，照着改」：它用 API 读 `GET /notes`，改好稿，再标「已解决」，变化会出现在右上角的铃铛。
 Notes: write what to change in a card's 备注 box; tell Claude "read the board notes and fix them"; it reads `GET /notes`, edits, and resolves.
 
-**本机的 API**：Base `http://localhost:4321/api/ws/<workspace>`，token 一样是 `.slate-secrets.json` 的 `ADMIN_TOKEN`（看 [API.md](API.md)）。
+**本机的 API**：Base `http://localhost:4321/api/ws/<workspace>`，token 一样是 `.storyboard-secrets.json` 的 `ADMIN_TOKEN`（看 [API.md](API.md)）。
 只有你这台电脑开得到；想用手机看、或给团队看，再照下面放上 Cloudflare。
 
 ## 放上网（Cloudflare，免费，约 10 分钟）Put it online
@@ -74,7 +74,7 @@ Easiest: paste this to Claude Code.
 1. 需要 Node 18+ 和一个免费 Cloudflare 账号。Node 18+ and a free Cloudflare account.
 2. Cloudflare → My Profile → API Tokens → Create Token → 「Edit Cloudflare Workers」。
 3. 改 `studio.json`：`workspace`、`workspaceName`、`me`（你的名字，显示在备注历史）。
-4. `CLOUDFLARE_API_TOKEN=<token> node deploy.mjs` → 印出看板网址。第一次会做 `key.txt`（通行码）和 `.slate-secrets.json`，两个都不会进 git。
+4. `CLOUDFLARE_API_TOKEN=<token> node deploy.mjs` → 印出看板网址。第一次会做 `key.txt`（通行码）和 `.storyboard-secrets.json`，两个都不会进 git。
 5. 打开网址，输入 `key.txt` 里的通行码。之后改了卡，再跑一次 `node deploy.mjs`。
 
 只想先看看 Just build, no upload: `node deploy.mjs --dry build`
@@ -88,4 +88,7 @@ Easiest: paste this to Claude Code.
 
 ## 安全 Safety
 
-`key.txt` 和 `.slate-secrets.json` 是你的钥匙：不要 commit、不要贴给别人。换掉通行码 = 改 `key.txt` 再 deploy；删掉 `.slate-secrets.json` 再 deploy = 所有人登出、旧 API token 失效。
+`key.txt` 和 `.storyboard-secrets.json` 是你的钥匙：不要 commit、不要贴给别人。换掉通行码 = 改 `key.txt` 再 deploy；删掉 `.storyboard-secrets.json` 再 deploy = 所有人登出、旧 API token 失效。
+
+**以前叫 Slate**：2026-11-30 以前装的看板，钥匙文件叫 `.slate-secrets.json` / `.slate-local.json`，网上的 Worker 名字是 `slate`。照用就好，deploy.mjs 会认得，不会换成新的空看板。
+Installed before 2026-11-30? Your files are still `.slate-*` and your Worker is still `slate`; deploy.mjs keeps them, so your board URL and data stay the same.

@@ -6,7 +6,7 @@
 // Needs: Node 18+, a free Cloudflare account, an API token with "Workers Scripts: Edit" (+ "Workers Routes: Edit"
 // and the zone's DNS if you set a custom "domain"). Set CLOUDFLARE_ACCOUNT_ID when the token sees several accounts.
 //
-// studio.json  "worker"      Worker name (default "slate")
+// studio.json  "worker"      Worker name (default "storyboard"; a board first deployed before 2026-11-30 keeps "slate")
 //              "workspace" / "workspaceName" / "project" / "projectName"   the URL: /<workspace>/<project>
 //              "verticals"   more workspaces: [{ "workspace": "brand2", "name": "Brand 2", "api": true }] → folder
 //                            workspaces/<workspace>/scripts (+ /playbook); "api": true makes it its own API token
@@ -14,12 +14,12 @@
 //              "auth"        "passcode" (one shared code, key.txt) | "otp" (email codes via Resend, needs
 //                            RESEND_API_KEY env, "owners": [emails] and "mailFrom")
 //              "tzHours"     your UTC offset, used for "today" (default 8)
-// key.txt      the pass code (made on first run, gitignored). .slate-secrets.json: cookie secret + API tokens (gitignored).
+// key.txt      the pass code (made on first run, gitignored). .storyboard-secrets.json: cookie secret + API tokens (gitignored;
+//              an older install keeps its .slate-secrets.json, and with it its Worker name, so its board URL and data stay the same).
 import fs from 'fs'; import path from 'path'; import crypto from 'crypto';
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const here = (f) => path.join(ROOT, f);
 const CFG = JSON.parse(fs.readFileSync(here('studio.json'), 'utf8'));
-const SCRIPT = CFG.worker || 'slate';
 const PREFIX = `/${CFG.workspace}/${CFG.project}`;
 const AUTH = CFG.auth === 'otp' ? 'otp' : 'passcode';
 const OWNERS = (CFG.owners || []).map((e) => String(e).trim().toLowerCase()).filter(Boolean);
@@ -30,7 +30,11 @@ if (AUTH === 'otp' && (!RESEND_KEY || !OWNERS.length || !CFG.mailFrom)) {
 const write600 = (f, s) => fs.writeFileSync(f, s, { mode: 0o600 });
 if (!fs.existsSync(here('key.txt'))) { write600(here('key.txt'), crypto.randomBytes(9).toString('base64url') + '\n'); console.log('made key.txt (your pass code)'); }
 const KEY = fs.readFileSync(here('key.txt'), 'utf8').trim();
-const secretsFile = here('.slate-secrets.json');
+// Storyboard was called Slate until 2026-11-27: an install that already has .slate-secrets.json keeps that file and the Worker name
+// "slate" (a new Worker name would be a new, empty board online).
+const LEGACY = fs.existsSync(here('.slate-secrets.json')) && !fs.existsSync(here('.storyboard-secrets.json'));
+const SCRIPT = CFG.worker || (LEGACY ? 'slate' : 'storyboard');
+const secretsFile = here(LEGACY ? '.slate-secrets.json' : '.storyboard-secrets.json');
 const secrets = fs.existsSync(secretsFile) ? JSON.parse(fs.readFileSync(secretsFile, 'utf8')) : {};
 secrets.COOKIE_SECRET ||= crypto.randomBytes(32).toString('base64url');
 secrets.ADMIN_TOKEN ||= crypto.randomBytes(24).toString('base64url');
@@ -135,4 +139,4 @@ if (CFG.domain) {
   host = CFG.domain;
 }
 for (const w of Object.values(SITES)) console.log(`board: https://${host}${w.prefix} (${w.count} cards)`);
-console.log(`login: ${AUTH === 'otp' ? 'email code' : 'pass code in key.txt'} · API token for your AI: .slate-secrets.json ADMIN_TOKEN (see API.md)`);
+console.log(`login: ${AUTH === 'otp' ? 'email code' : 'pass code in key.txt'} · API token for your AI: ${path.basename(secretsFile)} ADMIN_TOKEN (see API.md)`);
