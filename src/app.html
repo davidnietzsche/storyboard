@@ -1111,10 +1111,12 @@ const setCollapsed = (k, on) => { if (k === "binned") return store.set("slate-bi
 const isCol = (k) => k === "binned" ? !store.get("slate-bin-open", false) : collapsed.has(k)   // 丢掉 stays folded until opened
 const isPhone = () => matchMedia("(max-width:760px)").matches
 const more = new Set()
+// Newest card on top: its date (set on the board, else the file/creation date), then its creation time; undated cards sink.
+const newKey = (s) => (st(s).date || dateOf(s) || "0000") + "|" + String((s.api && s.api.created && new Date(s.api.created).getTime()) || 0).padStart(15, "0") + "|" + s.stem
 function boardData() {
   const q = (window._q || "").trim().toLowerCase()
   const all = scripts().filter((s) => !q || (s.title + s.stem + st(s).notes).toLowerCase().includes(q))
-  const by = Object.fromEntries(STAGES.map(([k]) => [k, all.filter((s) => st(s).status === k).sort((a, b) => (st(a).date || "9") < (st(b).date || "9") ? -1 : 1)]))
+  const by = Object.fromEntries(STAGES.map(([k]) => [k, all.filter((s) => st(s).status === k).sort((a, b) => newKey(b).localeCompare(newKey(a)))]))
   return { q, by }
 }
 const cardHtml = (s, k) => `<article class="card" draggable="${!isPhone() && canEdit}" data-stem="${esc(s.stem)}" style="${sv(k)}">
